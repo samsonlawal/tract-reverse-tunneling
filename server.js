@@ -7,7 +7,9 @@ const activeTunnels = new Map()
 const crypto = require("crypto");
 
 
-// Tunnel Server Event Listener
+// Tunnel Server Event Listener:
+// listen to the inital saerver connections and then uses the
+// provided port number and protocol to create a tunnel to the client
 TunnelServer.on("connection", (socket) => {
 
     const tunnelId = crypto.randomBytes(4).toString("hex");
@@ -20,6 +22,7 @@ TunnelServer.on("connection", (socket) => {
         createdAt: Date.now()
     })
 
+    // sends the intial data read in once to the socket
     socket.write(JSON.stringify({ id: tunnelId, url: `http://${tunnelId}.localhost:8080` }))
 
     // console.log(JSON.stringify(`\x1b[1;36m${ id: tunnelId, url: `http://${tunnelId}.localhost.me:8000` }\x1b[0m`))
@@ -40,12 +43,12 @@ TunnelServer.on("connection", (socket) => {
         console.log(`${tunnelId} disconnected`);       
         activeTunnels.delete(tunnelId)     
     })
-
-
 })
 
 
-// Client Server Event Listener
+// Client Server Event Listener:
+// the event listener that handles connections from the public clients
+// the users use port 8080 and this is the server for it.
 publicWebServer.on("connection", (publicSocket) => {
 
     publicSocket.once("data", (chunk) => {
@@ -63,9 +66,11 @@ publicWebServer.on("connection", (publicSocket) => {
 
         tunnel.socket.write(chunk)
         console.log("tunnel:", tunnel)
-        const piper = publicSocket.pipe(tunnel.socket, { end: false })
-        const tunnelPiper = tunnel.socket.pipe(publicSocket)
-        console.log("piper:", piper)
+        // const piper = 
+        publicSocket.pipe(tunnel.socket, { end: false })
+        // const tunnelPiper =
+         tunnel.socket.pipe(publicSocket, { end: false })
+        // console.log("piper:", piper)
 
 
 

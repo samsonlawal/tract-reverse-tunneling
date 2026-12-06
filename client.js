@@ -8,22 +8,37 @@ if (!localPort || !protocol) {
   process.exit(1);
 }
 
-
+// creating a connection to the server 4040
 const tunnelSocket = net.createConnection(
     { host: "127.0.0.1", port: 4040},
     async () => {
 
+        // read the initial server data once and creaet a socket for the local app
         tunnelSocket.once("data", (data) => {   
             const tunnelData = JSON.parse(data.toString());
             console.log(`\x1b[1;35mYour mini ngrok url is : ${tunnelData.url}\x1b[0m`);
         
-            
+            // creating the local socket conection to local app i.e 3000
             const localAppSocket = net.createConnection(
                 { host: "127.0.0.1", port: Number(localPort)},
                 () => {
                     
-                    tunnelSocket.pipe(localAppSocket)
-                    localAppSocket.pipe(tunnelSocket)
+
+                    // Under the hood, calling .pipe() automatically attaches its own internal .on("data") listener that stays active and forwards every packet continuously until one of the sockets closes.
+
+                    // everything is shared in binary between both pipes and only the localapp and the borwser communicate  i.e
+                    // GET /about HTTP/1.1\r\n
+                    // Host: a1b2.localhost:8080\r\n
+                    // User-Agent: Mozilla/5.0...\r\n
+                    // Accept: text/html\r\n
+                    // \r\n
+                
+                    let tunnelToLocal = tunnelSocket.pipe(localAppSocket)
+                    let socketToTunnel = localAppSocket.pipe(tunnelSocket)
+
+                    // console.log("tunnelToLocal:", tunnelToLocal)
+                    // console.log("socketToTunnel:", socketToTunnel)
+
                 }
 
             )
@@ -63,3 +78,8 @@ tunnelSocket.on("close", () => {
     process.exit(0);
 });
 
+
+
+
+// Notes for me:
+// 1. 
