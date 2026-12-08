@@ -33,8 +33,8 @@ const tunnelSocket = net.createConnection(
                     // Accept: text/html\r\n
                     // \r\n
                 
-                    let tunnelToLocal = tunnelSocket.pipe(localAppSocket)
-                    let socketToTunnel = localAppSocket.pipe(tunnelSocket)
+                    let tunnelToLocal = tunnelSocket.pipe(localAppSocket, { end: false })
+                    let socketToTunnel = localAppSocket.pipe(tunnelSocket, { end: false })
 
                     // console.log("tunnelToLocal:", tunnelToLocal)
                     // console.log("socketToTunnel:", socketToTunnel)
@@ -77,7 +77,6 @@ tunnelSocket.on("close", () => {
     console.log("Tunnel closed.");
     process.exit(0);
 });
-
 
 
 
