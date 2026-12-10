@@ -22,6 +22,8 @@ TunnelServer.on("connection", (socket) => {
         createdAt: Date.now()
     })
 
+    console.log("activeTunnels.length", activeTunnels.length)
+
     // sends the intial data read in once to the socket
     socket.write(JSON.stringify({ id: tunnelId, url: `http://${tunnelId}.localhost:8080` }))
 
@@ -69,7 +71,7 @@ publicWebServer.on("connection", (publicSocket) => {
         // const piper = 
         publicSocket.pipe(tunnel.socket, { end: false })
         // const tunnelPiper =
-         tunnel.socket.pipe(publicSocket, { end: false })
+         tunnel.socket.pipe(publicSocket)
         // console.log("piper:", piper)
 
 
@@ -103,3 +105,5 @@ console.log("Client Listener running on port 8080")
 // its feels like somethong is still missing the 4040 is supposde to read our min-grok http 3000 which kinda spins up a public server that a user can connect to to pipe to the 3000?
 
 // or am i cinfuding everything.
+
+// able to share files, folders and stuff with a device on the same wifi/network as oyu like the uploader prohject we built.
