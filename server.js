@@ -106,8 +106,11 @@ dataServer.on("connection", (dataSocket) => {
     }
 
     pendingRequests.delete(ticketId);
-    dataSocket.write("OK\n");
+    // dataSocket.write("OK\n");
+    console.log("OK\n");
+
     dataSocket.write(req.firstChunk);
+    console.log(req.firstChunk.toString());
 
     req.socket.pipe(dataSocket);
     dataSocket.pipe(req.socket);
