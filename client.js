@@ -27,21 +27,22 @@ const tunnelSocket = net.createConnection(
         }
 
         if (tunnelData.type === "NEW_REQUEST") {
-          const dataSocket = net.createConnection(
-            { host: "127.0.0.1", port: 4041 },
-            () => {
-              dataSocket.write(tunnelData.ticketId + "\n");
-            },
-          );
-
-          dataSocket.pause();
-
           // dataSocket.once("data", (chunk) => {
           // creating the local socket conection to local app i.e 3000
           const localAppSocket = net.createConnection(
             { host: "127.0.0.1", port: Number(localPort) },
             () => {
               // Under the hood, calling .pipe() automatically attaches its own internal .on("data") listener that stays active and forwards every packet continuously until one of the sockets closes.
+
+              const dataSocket = net.createConnection(
+                { host: "127.0.0.1", port: 4041 },
+                () => {
+                  dataSocket.write(tunnelData.ticketId + "\n");
+
+                  dataSocket.pipe(localAppSocket);
+                  localAppSocket.pipe(dataSocket);
+                },
+              );
 
               // everything is shared in binary between both pipes and only the localapp and the borwser communicate  i.e
               // GET /about HTTP/1.1\r\n
@@ -50,10 +51,17 @@ const tunnelSocket = net.createConnection(
               // Accept: text/html\r\n
               // \r\n
 
-              dataSocket.pipe(localAppSocket);
-              localAppSocket.pipe(dataSocket);
+              dataSocket.on("error", (err) => {
+                console.error("Data socket error:", err.message);
+                localAppSocket.destroy();
+              });
+
+              dataSocket.on("close", () => localAppSocket.destroy());
+              localAppSocket.on("close", () => dataSocket.destroy());
             },
           );
+
+          // dataSocket.pause();
 
           localAppSocket.on("error", (err) => {
             if (err.code === "ECONNREFUSED") {
@@ -71,20 +79,20 @@ const tunnelSocket = net.createConnection(
           });
           // });
 
-          dataSocket.on("error", (err) => {
-            if (err.code === "ECONNREFUSED") {
-              console.error(
-                `Error: Local app is not running on port ${localPort}`,
-              );
-            } else if (err.code === "ECONNRESET") {
-              console.error(
-                "Error: Local app closed the connection unexpectedly",
-              );
-            } else {
-              console.error("Local app socket error:", err.message);
-            }
-            tunnelSocket.destroy();
-          });
+          // dataSocket.on("error", (err) => {
+          //   if (err.code === "ECONNREFUSED") {
+          //     console.error(
+          //       `Error: Local app is not running on port ${localPort}`,
+          //     );
+          //   } else if (err.code === "ECONNRESET") {
+          //     console.error(
+          //       "Error: Local app closed the connection unexpectedly",
+          //     );
+          //   } else {
+          //     console.error("Local app socket error:", err.message);
+          //   }
+          //   tunnelSocket.destroy();
+          // });
         }
       }
     });
@@ -105,6 +113,3 @@ tunnelSocket.on("close", () => {
   console.log("Tunnel closed.");
   process.exit(0);
 });
-
-// Notes for me:
-// 1.

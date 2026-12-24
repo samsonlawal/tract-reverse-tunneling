@@ -47,7 +47,7 @@ TunnelServer.on("connection", (socket) => {
 // the event listener that handles connections from the public clients
 // the users use port 8080 and this is the server for it.
 
-// Reads the intitiall HTTP and tunnel id and sedns notification to ____ when a request comes in and saves request in the pendingRequest map
+// Reads the intitial HTTP and tunnel id and sedns notification to ____ when a request comes in and saves request in the pendingRequest map
 
 publicWebServer.on("connection", (publicSocket) => {
   publicSocket.once("data", (chunk) => {
@@ -138,5 +138,3 @@ publicWebServer.listen(8080, "127.0.0.1", () => {
 dataServer.listen(4041, "127.0.0.1", () => {
   console.log("Client Listener running on port 4041");
 });
-
-// able to share files, folders and stuff with a device on the same wifi/network as oyu like the uploader prohject we built.
