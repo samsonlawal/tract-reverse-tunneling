@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](#license)
 [![Node.js](https://img.shields.io/badge/node.js-raw%20net%20streams-22c55e.svg)](#prerequisites)
-[![Dependencies](https://img.shields.io/badge/dependencies-0-lightgrey.svg)](#tech-stack)
+[![Dependencies](https://img.shields.io/badge/dependencies-0-lightgrey.svg)](#prerequisites)
 
 A reverse-tunneling server and CLI built from scratch in Node.js using raw TCP sockets (`net`). **tract** exposes a local application behind NAT or a firewall through a public-facing HTTP listener using subdomain routing and multi-port connection multiplexing.
 
