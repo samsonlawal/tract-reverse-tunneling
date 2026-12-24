@@ -50,39 +50,68 @@ TunnelServer.on("connection", (socket) => {
 // Reads the intitial HTTP and tunnel id and sedns notification to ____ when a request comes in and saves request in the pendingRequest map
 
 publicWebServer.on("connection", (publicSocket) => {
-  publicSocket.once("data", (chunk) => {
-    const httpRequest = chunk.toString();
-    const host = httpRequest.split("Host: ")[1].split("\r\n")[0];
-    const hostId = host.split(".")[0];
-    const tunnel = activeTunnels.get(hostId);
+  let headerBuffer = Buffer.alloc(0);
 
-    if (!tunnel) {
-      publicSocket.write(
-        "HTTP/1.1 404 Not Found\r\nHost: localhost:8000\r\nConnection: close\r\n\r\n404 Not Found",
-      );
-      publicSocket.end();
+  const onHeaderData = (chunk) => {
+    headerBuffer = Buffer.concat([headerBuffer, chunk]);
+
+    // Safety guard: drop connections sending > 16KB of headers (prevents RAM abuse)
+    if (headerBuffer.length > 16384) {
+      publicSocket.removeListener("data", onHeaderData);
+      publicSocket.end("HTTP/1.1 431 Request Header Fields Too Large\r\n\r\n");
       return;
     }
 
-    // tunnel.socket.write(chunk)
-    // const piper = publicSocket.pipe(tunnel.socket, { end: false })
-    // const tunnelPiper = tunnel.socket.pipe(publicSocket)
+    // Wait until the full HTTP header block (\r\n\r\n) has arrived
+    if (headerBuffer.includes("\r\n\r\n")) {
+      // Stop listening to raw chunks—we have the complete headers now!
+      publicSocket.removeListener("data", onHeaderData);
 
-    publicSocket.pause();
-    const ticketId = crypto.randomBytes(4).toString("hex");
+      const httpRequest = headerBuffer.toString("latin1");
 
-    pendingRequests.set(ticketId, {
-      id: ticketId,
-      firstChunk: chunk,
-      socket: publicSocket,
-      tunnel: tunnel,
-      createdAt: Date.now(),
-    });
+      // Case-insensitive match for "Host: a1b2.localhost" (ignores port :8080)
+      const hostMatch = httpRequest.match(/^host:\s*([^\r\n:]+)/im);
 
-    tunnel.socket.write(
-      JSON.stringify({ type: "NEW_REQUEST", ticketId }) + "\n",
-    );
-  });
+      if (!hostMatch) {
+        publicSocket.end(
+          "HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n400 Missing Host Header",
+        );
+        return;
+      }
+
+      const hostId = hostMatch[1].split(".")[0].toLowerCase();
+      const tunnel = activeTunnels.get(hostId);
+
+      if (!tunnel) {
+        publicSocket.write(
+          "HTTP/1.1 404 Not Found\r\nHost: localhost:8000\r\nConnection: close\r\n\r\n404 Not Found",
+        );
+        publicSocket.end();
+        return;
+      }
+
+      // tunnel.socket.write(chunk)
+      // const piper = publicSocket.pipe(tunnel.socket, { end: false })
+      // const tunnelPiper = tunnel.socket.pipe(publicSocket)
+
+      publicSocket.pause();
+      const ticketId = crypto.randomBytes(4).toString("hex");
+
+      pendingRequests.set(ticketId, {
+        id: ticketId,
+        firstChunk: chunk,
+        socket: publicSocket,
+        tunnel: tunnel,
+        createdAt: Date.now(),
+      });
+
+      tunnel.socket.write(
+        JSON.stringify({ type: "NEW_REQUEST", ticketId }) + "\n",
+      );
+    }
+  };
+
+  publicSocket.on("data", onHeaderData);
 
   publicSocket.on("error", (error) => {
     if (error.code === "ECONNRESET") {
